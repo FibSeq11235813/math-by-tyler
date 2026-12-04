@@ -607,3 +607,18 @@ button,input,textarea,select{font:inherit}
   color:rgba(255,255,255,.55);
   font-size:.78rem;
 }
+
+#availability-converter label {
+  display: block;
+  margin-bottom: 6px;
+}
+
+#availability-zone {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+#availability-hours {
+  margin: 10px 0 0;
+}

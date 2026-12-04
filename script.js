@@ -177,3 +177,73 @@ consultationForm?.addEventListener('submit', async event => {
     }
   }
 });
+
+const availabilityConverter = document.querySelector('#availability-converter');
+
+if (availabilityConverter) {
+  const availabilityPanel = document.querySelector('#availability');
+  const zoneSelect = document.querySelector('#availability-zone');
+  const hours = document.querySelector('#availability-hours');
+  const eastern = 'America/New_York';
+  const tampaClock = new Intl.DateTimeFormat('en-US', {
+    timeZone: eastern,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    hourCycle: 'h23'
+  });
+
+  function tampaWindow(date) {
+    const parts = Object.fromEntries(tampaClock.formatToParts(date).map(
+      ({ type, value }) => [type, value]
+    ));
+    const utcNoon = Date.UTC(parts.year, parts.month - 1, parts.day, 12);
+    const tampaHourAtUtcNoon = Number(tampaClock.formatToParts(utcNoon)
+      .find(part => part.type === 'hour').value);
+    // In Tampa, any clock change that day is already in effect by UTC noon.
+    const start = utcNoon + (8 - tampaHourAtUtcNoon) * 3600000;
+    return [start, start + 12 * 3600000];
+  }
+
+  function updateAvailability() {
+    const clock = new Intl.DateTimeFormat(navigator.language, {
+      timeZone: zoneSelect.value,
+      hour: 'numeric',
+      minute: '2-digit'
+    });
+    const day = new Intl.DateTimeFormat(navigator.language, {
+      timeZone: zoneSelect.value,
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric'
+    });
+    const [start, end] = tampaWindow(new Date());
+    const startDay = day.format(start);
+    const endDay = day.format(end);
+    const startTime = clock.format(start);
+    const endTime = clock.format(end);
+    hours.textContent = startDay === endDay
+      ? `${startDay}, ${startTime} – ${endTime}`
+      : `${startDay}, ${startTime} – ${endDay}, ${endTime}`;
+  }
+
+  const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const fallbackZones = [
+    'America/Chicago', 'America/Denver', 'America/Los_Angeles',
+    'America/Toronto', 'Europe/Paris', 'Europe/Berlin', 'Asia/Kolkata',
+    'Asia/Singapore', 'Asia/Tokyo', 'Australia/Sydney', 'Pacific/Auckland'
+  ];
+  const zones = Intl.supportedValuesOf?.('timeZone') ?? fallbackZones;
+  const existingZones = new Set(Array.from(zoneSelect.options, option => option.value));
+  for (const zone of new Set([localZone, ...zones])) {
+    if (zone && !existingZones.has(zone)) {
+      zoneSelect.add(new Option(zone.replaceAll('_', ' '), zone));
+    }
+  }
+  zoneSelect.value = localZone || eastern;
+  zoneSelect.addEventListener('change', updateAvailability);
+  availabilityPanel.addEventListener('toggle', updateAvailability);
+  updateAvailability();
+  availabilityConverter.hidden = false;
+}
